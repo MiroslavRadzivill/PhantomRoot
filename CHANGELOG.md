@@ -13,7 +13,7 @@
 - Fixed release workflow (`permissions: contents: write`, `softprops/action-gh-release@v2`).
 
 ## 4.7-phantom.1
-Based on `diabl0w/DFRoot` v4.7 (`ExploitRunner`, `jni/`, and `lkm/` untouched).
+Based on `diabl0w/DFRoot` `master` @ `7a6513a` (post-`v4.7`, including `libbase` fallback from PR #185). `ExploitRunner.java`, `jni/`, and `lkm/` are untouched.
 
 - Added full EN / RU localization (`values/strings.xml`, `values-ru/strings.xml`).
 - Rebuilt UI with native Android 12+ Material You dynamic colors (light & dark themes, 3 tabs: Home / Logs / Settings, zero extra dependencies).
