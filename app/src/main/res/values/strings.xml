@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">PhantomRoot</string>
+    <string name="app_subtitle">DFRoot v4.7 fork · Material You</string>
+
+    <!-- Bottom tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_logs">Logs</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Status Card -->
+    <string name="status_title">System Status</string>
+    <string name="status_refresh">Refresh</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_root_active">Root active (uid=0)</string>
+    <string name="status_root_none">No root</string>
+    <string name="status_root_timeout">Root check timed out</string>
+    <string name="status_root_error">Root check failed</string>
+    <string name="status_hook_active">Hook ran in this boot</string>
+    <string name="status_hook_idle">Not triggered this boot</string>
+    <string name="status_selinux">SELinux: %1$s</string>
+    <string name="status_uptime">Uptime: %1$s</string>
+    <string name="status_modules">KSU modules: %1$d</string>
+    <string name="status_modules_na">KSU modules: —</string>
+
+    <!-- Boot Guard -->
+    <string name="guard_paused_title">Start at Boot paused by BootGuard</string>
+    <string name="guard_paused_body">A previous automatic boot run failed or did not finish (%1$d). Boot autorun was disabled automatically to protect your device from bootloops.</string>
+    <string name="guard_reset_enable">Reset &amp; Re-enable</string>
+    <string name="guard_reset_done">BootGuard reset</string>
+    <string name="guard_status_ok">BootGuard: ready (failures: %1$d / %2$d)</string>
+    <string name="guard_status_paused">BootGuard: paused after %1$d failures</string>
+    <string name="guard_notif_channel">PhantomRoot Safety</string>
+    <string name="guard_notif_paused_title">Autorun paused</string>
+    <string name="guard_notif_paused_text">Previous boot run did not complete safely. Open PhantomRoot to check logs.</string>
+    <string name="guard_notif_boot_title">PhantomRoot boot run</string>
+
+    <!-- SU Manager & Main Action -->
+    <string name="manager_card_title">SU Manager</string>
+    <string name="manager_select_prompt">Select a SU Manager</string>
+    <string name="manager_none_found">No compatible SU manager found (install KernelSU / KernelSU-Next / KowSU)</string>
+    <string name="manager_detected_count">Detected: %1$d</string>
+    <string name="btn_run">Start</string>
+    <string name="btn_running">Running…</string>
+    <string name="btn_already_run">Already executed this boot (/dev/df)</string>
+    <string name="run_success">PhantomRoot: SUCCESS</string>
+    <string name="run_err_ksud">PhantomRoot: ksud exited with error</string>
+    <string name="run_err_generic">PhantomRoot: Error — check logs &amp; dmesg</string>
+    <string name="run_err_patch">PhantomRoot: Failed to patch files (likely patched kernel)</string>
+
+    <!-- Compatibility Check -->
+    <string name="compat_title">Pre-flight Check</string>
+    <string name="compat_copy_report">Copy Report</string>
+    <string name="compat_device">Device</string>
+    <string name="compat_android">Android / Patch</string>
+    <string name="compat_kernel">Kernel</string>
+    <string name="compat_kmi">Inferred KMI</string>
+    <string name="compat_abi">ABI</string>
+    <string name="compat_paths">System paths</string>
+    <string name="compat_kernel_61_warn">Kernel 6.1 detected: upstream notes occasional accidental mitigation on some 6.1 builds.</string>
+    <string name="compat_abi_warn">Non-arm64 ABI detected — arm64-v8a is required.</string>
+    <string name="compat_path_ok">All checked targets readable/present</string>
+    <string name="compat_path_warn">Some paths missing/restricted (SELinux may hide them)</string>
+    <string name="compat_copied">Report copied to clipboard</string>
+
+    <!-- Logs -->
+    <string name="log_tab_current">Current</string>
+    <string name="log_tab_previous">Previous</string>
+    <string name="log_tab_boot">Boot Log</string>
+    <string name="log_empty">No logs recorded yet.</string>
+    <string name="log_unfinished_banner">Previous run has no completion marker — it may have been interrupted by a crash or reboot.</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_share">Share</string>
+    <string name="log_save">Save</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_copied">Log copied</string>
+    <string name="log_saved">Log saved</string>
+    <string name="log_cleared">Logs cleared</string>
+    <string name="log_share_title">Export PhantomRoot Log</string>
+    <string name="log_save_failed">Could not save file</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="pref_boot_start_title">Start at Boot</string>
+    <string name="pref_boot_start_summary">Automatically run on device boot with BootGuard bootloop protection</string>
+    <string name="pref_soft_reboot_title">Auto Soft Reboot</string>
+    <string name="pref_soft_reboot_summary">Applies to manual and boot runs. Protected by SoftRebootGate (max once per boot).</string>
+    <string name="pref_disable_modules_title">Disable KSU Modules</string>
+    <string name="pref_disable_modules_summary">Use if a broken module causes crashes. Next run disables all KernelSU modules.</string>
+    <string name="pref_reset_guard">Reset BootGuard Counter</string>
+    <string name="about_title">About</string>
+    <string name="about_body">PhantomRoot %1$s\nBased on diabl0w/DFRoot (GPL-2.0).\nUpstream exploit and native kernel modules are untouched.\n\nDiagnostics &amp; safety patterns inspired by:\n• Claude-Reverser/DFRoot-Samsung\n• a2333c/DFRoot\n• kun520ovo/DFRoot-Shizuku</string>
+    <string name="about_clean_install">Note: uses fork signing key (applicationId df.root). Uninstall upstream DFRoot before first install.</string>
+</resources>

@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">PhantomRoot</string>
+    <string name="app_subtitle">Форк DFRoot v4.7 · Material You</string>
+
+    <!-- Bottom tabs -->
+    <string name="tab_home">Главная</string>
+    <string name="tab_logs">Логи</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- Status Card -->
+    <string name="status_title">Статус системы</string>
+    <string name="status_refresh">Обновить</string>
+    <string name="status_checking">Проверка…</string>
+    <string name="status_root_active">Root активен (uid=0)</string>
+    <string name="status_root_none">Без root</string>
+    <string name="status_root_timeout">Таймаут проверки root</string>
+    <string name="status_root_error">Ошибка проверки root</string>
+    <string name="status_hook_active">Выполнялось в этой загрузке</string>
+    <string name="status_hook_idle">Не запускалось в этой загрузке</string>
+    <string name="status_selinux">SELinux: %1$s</string>
+    <string name="status_uptime">Аптайм: %1$s</string>
+    <string name="status_modules">Модули KSU: %1$d</string>
+    <string name="status_modules_na">Модули KSU: —</string>
+
+    <!-- Boot Guard -->
+    <string name="guard_paused_title">Автозапуск приостановлен (BootGuard)</string>
+    <string name="guard_paused_body">Предыдущий запуск при загрузке не завершился или дал сбой (%1$d). Автозапуск отключён для защиты от бутлупа.</string>
+    <string name="guard_reset_enable">Сбросить и включить</string>
+    <string name="guard_reset_done">Счётчик BootGuard сброшен</string>
+    <string name="guard_status_ok">BootGuard: активен (сбоев: %1$d / %2$d)</string>
+    <string name="guard_status_paused">BootGuard: на паузе после %1$d сбоев</string>
+    <string name="guard_notif_channel">Защита PhantomRoot</string>
+    <string name="guard_notif_paused_title">Автозапуск поставлен на паузу</string>
+    <string name="guard_notif_paused_text">Прошлый старт при загрузке не завершился. Открой PhantomRoot и проверь логи.</string>
+    <string name="guard_notif_boot_title">Автозапуск PhantomRoot</string>
+
+    <!-- SU Manager & Main Action -->
+    <string name="manager_card_title">SU-менеджер</string>
+    <string name="manager_select_prompt">Выберите SU-менеджер</string>
+    <string name="manager_none_found">Совместимый менеджер не найден (установите KernelSU / KernelSU-Next / KowSU)</string>
+    <string name="manager_detected_count">Найдено: %1$d</string>
+    <string name="btn_run">Запустить</string>
+    <string name="btn_running">Выполняется…</string>
+    <string name="btn_already_run">Уже запускалось в этой загрузке (/dev/df)</string>
+    <string name="run_success">PhantomRoot: УСПЕХ</string>
+    <string name="run_err_ksud">PhantomRoot: ошибка ksud (ненулевой код)</string>
+    <string name="run_err_generic">PhantomRoot: ошибка — проверьте логи и dmesg</string>
+    <string name="run_err_patch">PhantomRoot: не удалось пропатчить (ядро защищено)</string>
+
+    <!-- Compatibility Check -->
+    <string name="compat_title">Проверка совместимости</string>
+    <string name="compat_copy_report">Копировать отчёт</string>
+    <string name="compat_device">Устройство</string>
+    <string name="compat_android">Android / Патч</string>
+    <string name="compat_kernel">Ядро</string>
+    <string name="compat_kmi">KMI</string>
+    <string name="compat_abi">Архитектура</string>
+    <string name="compat_paths">Системные пути</string>
+    <string name="compat_kernel_61_warn">Обнаружено ядро 6.1: в некоторых сборках 6.1 встречается встроенная/случайная защита.</string>
+    <string name="compat_abi_warn">Архитектура не arm64-v8a — запуск не поддерживается.</string>
+    <string name="compat_path_ok">Все проверяемые пути доступны/найдены</string>
+    <string name="compat_path_warn">Часть путей не видна (может скрывать SELinux)</string>
+    <string name="compat_copied">Отчёт скопирован в буфер</string>
+
+    <!-- Logs -->
+    <string name="log_tab_current">Текущий</string>
+    <string name="log_tab_previous">Предыдущий</string>
+    <string name="log_tab_boot">Автозапуск</string>
+    <string name="log_empty">Логов пока нет.</string>
+    <string name="log_unfinished_banner">Предыдущий запуск без метки завершения — возможно, был сбой или перезагрузка.</string>
+    <string name="log_copy">Копировать</string>
+    <string name="log_share">Поделиться</string>
+    <string name="log_save">В файл</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_copied">Лог скопирован</string>
+    <string name="log_saved">Лог сохранён</string>
+    <string name="log_cleared">Логи очищены</string>
+    <string name="log_share_title">Экспорт лога PhantomRoot</string>
+    <string name="log_save_failed">Не удалось сохранить файл</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="pref_boot_start_title">Автозапуск при загрузке</string>
+    <string name="pref_boot_start_summary">Запускать автоматически при старте с защитой от бутлупа (BootGuard)</string>
+    <string name="pref_soft_reboot_title">Авто-мягкая перезагрузка</string>
+    <string name="pref_soft_reboot_summary">Для ручного и автозапуска. Защита SoftRebootGate (не чаще 1 раза за загрузку).</string>
+    <string name="pref_disable_modules_title">Отключить модули KSU</string>
+    <string name="pref_disable_modules_summary">Включите, если какой-то модуль валит систему. Следующий старт отключит все модули.</string>
+    <string name="pref_reset_guard">Сбросить счётчик BootGuard</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_body">PhantomRoot %1$s\nФорк diabl0w/DFRoot (GPL-2.0).\nЭксплойт и нативные модули апстрима не изменены.\n\nИдеи диагностики и защиты взяты из:\n• Claude-Reverser/DFRoot-Samsung\n• a2333c/DFRoot\n• kun520ovo/DFRoot-Shizuku</string>
+    <string name="about_clean_install">Важно: используется ключ форка (applicationId df.root). Перед первой установкой удалите оригинальный DFRoot.</string>
+</resources>

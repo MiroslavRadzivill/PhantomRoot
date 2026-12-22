@@ -49,28 +49,35 @@ jobs:
           name: df-lkm-${{ matrix.kmi }}
           path: out/dfroot-${{ matrix.kmi }}.ko
 
-  build-dfroot:
+  build-phantomroot:
     needs: build-lkms
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validate signing config
-        if: github.event_name != 'pull_request'
+      - name: Check signing config
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
         run: |
-          if [ "${{ secrets.KEYSTORE }}" = "" ]; then
-            echo "::error::Signing secrets not configured. KEYSTORE secret is required for release builds."
-            exit 1
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::KEYSTORE secret not set; building debug APK artifact."
           fi
 
       - name: Create signing.properties
-        if: github.event_name != 'pull_request'
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          K_ALIAS: ${{ secrets.KEY_ALIAS }}
+          K_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo KEYSTORE_FILE=../keystore.jks > signing.properties
-          echo KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }} >> signing.properties
-          echo KEY_ALIAS=${{ secrets.KEY_ALIAS }} >> signing.properties
-          echo KEY_PASSWORD=${{ secrets.KEY_PASSWORD }} >> signing.properties
-          echo ${{ secrets.KEYSTORE }} | base64 --decode > keystore.jks
+          printf 'KEYSTORE_FILE=../keystore.jks\nKEYSTORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' \
+            "$KS_PASS" "$K_ALIAS" "$K_PASS" > signing.properties
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > keystore.jks
 
       - name: Download DF LKMs
         uses: actions/download-artifact@v7
@@ -86,24 +93,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build DFRoot APK
+      - name: Build PhantomRoot APK
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            ./gradlew :app:assembleDebug
-          else
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
             ./gradlew :app:assembleRelease
+          else
+            ./gradlew :app:assembleDebug
           fi
 
-      - name: Upload DFRoot APK
+      - name: Upload PhantomRoot APK
         uses: actions/upload-artifact@v7
         with:
-          name: DFRoot
+          name: PhantomRoot
           path: |
-            app/build/outputs/apk/release/DFRoot_*.apk
-            app/build/outputs/apk/debug/DFRoot_*.apk
+            app/build/outputs/apk/release/PhantomRoot_*.apk
+            app/build/outputs/apk/debug/PhantomRoot_*.apk
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && steps.sign.outputs.signed == 'true'
         uses: softprops/action-gh-release@v1
         with:
-          files: app/build/outputs/apk/release/DFRoot_*.apk
+          files: app/build/outputs/apk/release/PhantomRoot_*.apk

@@ -1,0 +1,20 @@
+<resources>
+    <color name="pr_bg">@android:color/system_neutral1_900</color>
+    <color name="pr_surface">@android:color/system_neutral1_800</color>
+    <color name="pr_surface_tonal">@android:color/system_accent1_800</color>
+    <color name="pr_surface_alt">@android:color/system_neutral2_800</color>
+    <color name="pr_primary">@android:color/system_accent1_200</color>
+    <color name="pr_on_primary">@android:color/system_accent1_900</color>
+    <color name="pr_on_surface">@android:color/system_neutral1_10</color>
+    <color name="pr_on_surface_muted">@android:color/system_neutral2_300</color>
+    <color name="pr_outline">@android:color/system_neutral2_700</color>
+    <color name="pr_nav_bg">@android:color/system_neutral1_800</color>
+    <color name="pr_log_bg">@android:color/system_neutral1_900</color>
+
+    <color name="pr_ok">#4ADE80</color>
+    <color name="pr_ok_bg">#294ADE80</color>
+    <color name="pr_warn">#FBBF24</color>
+    <color name="pr_warn_bg">#29FBBF24</color>
+    <color name="pr_err">#F87171</color>
+    <color name="pr_err_bg">#29F87171</color>
+</resources>
