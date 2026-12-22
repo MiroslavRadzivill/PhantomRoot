@@ -22,8 +22,8 @@
 
 | Asset | Size | SHA-256 |
 | --- | --- | --- |
-| [`PhantomRoot_4.7-phantom.3.apk`](https://github.com/MiroslavRadzivill/PhantomRoot/releases/latest/download/PhantomRoot_4.7-phantom.3.apk) | 121.6 KB (`124 481` B) | `687302f9b7b805514ebc18b14b50cf666b8aea0c184f0c166968d9236535380a` |
-| [`PhantomRoot_4.7-phantom.3-SHA256SUMS`](https://github.com/MiroslavRadzivill/PhantomRoot/releases/latest/download/PhantomRoot_4.7-phantom.3-SHA256SUMS) | 96 B | Checksum file |
+| [`PhantomRoot_4.7-phantom.4.apk`](https://github.com/MiroslavRadzivill/PhantomRoot/releases/latest/download/PhantomRoot_4.7-phantom.4.apk) | 122.6 KB (`125 589` B) | `3ab845ff890ebddc34292c973f9d8583dc536008a6403dfe8237c03d2f2e669d` |
+| [`PhantomRoot_4.7-phantom.4-SHA256SUMS`](https://github.com/MiroslavRadzivill/PhantomRoot/releases/latest/download/PhantomRoot_4.7-phantom.4-SHA256SUMS) | 96 B | Checksum file |
 
 > **Signing certificate SHA-256:** `B9:8B:CA:C7:0D:05:E9:82:2A:70:6C:52:35:C6:1B:3E:19:CF:38:98:CA:65:04:CD:55:6D:4B:F3:08:5E:A1:03` (`CN=Neuromaniac AI`)
 
