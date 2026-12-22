@@ -13,6 +13,7 @@
     <string name="status_checking">Проверка…</string>
     <string name="status_root_active">Root активен (uid=0)</string>
     <string name="status_root_none">Нет доступа root</string>
+    <string name="status_root_grant_hint">Выдайте root для PhantomRoot в KernelSU, если он уже есть</string>
     <string name="status_root_timeout">Таймаут проверки</string>
     <string name="status_root_error">Ошибка проверки</string>
     <string name="status_hook_active">Выполнялось в этой загрузке (/dev/df)</string>
@@ -24,6 +25,18 @@
     <string name="status_modules_na">—</string>
     <string name="uptime_fmt_hm">%1$dч %2$dм</string>
     <string name="uptime_fmt_dhm">%1$dд %2$dч %3$dм</string>
+
+    <!-- Power actions -->
+    <string name="btn_soft_reboot">Софт-ребут</string>
+    <string name="btn_reboot">Перезагрузка</string>
+    <string name="dlg_soft_reboot_title">Мягкая перезагрузка?</string>
+    <string name="dlg_soft_reboot_body">Перезапустит оболочку Android (zygote) за пару секунд без полной перезагрузки телефона.</string>
+    <string name="dlg_reboot_title">Полная перезагрузка?</string>
+    <string name="dlg_reboot_body">Перезагрузит весь телефон. Временный root поднимется сам только если включён автозапуск.</string>
+    <string name="dlg_confirm">Выполнить</string>
+    <string name="dlg_cancel">Отмена</string>
+    <string name="power_need_root">Сначала выдайте root для PhantomRoot в KernelSU</string>
+    <string name="power_failed">Ошибка команды (код %1$d)</string>
 
     <!-- Boot Guard -->
     <string name="guard_paused_title">Автозапуск приостановлен (BootGuard)</string>

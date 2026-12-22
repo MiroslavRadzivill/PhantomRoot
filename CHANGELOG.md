@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.7-phantom.3
+- Added **Soft Reboot** (`setprop ctl.restart zygote`) and **Reboot** buttons with confirmation dialogs inside the System Status card.
+- `SystemStatusProbe` now checks multiple `su` paths (`su`, `/system/bin/su`, `/system/xbin/su`, `/data/adb/ksu/bin/su`).
+- Added clear hint to grant `Superuser` access to `PhantomRoot` in KernelSU when `/dev/df` is present but `su` is not granted yet.
+
 ## 4.7-phantom.2
 - Replaced cramped 1-line status chips with 2-line label+value tiles (`SELINUX` / `АПТАЙМ` / `МОДУЛИ`) — zero clipping.
 - Localized uptime formatting (`20ч 24м` / `2д 3ч 15м`) and changed `"Unknown"` SELinux label to `"Скрыт"` / `"Hidden"`.

@@ -13,6 +13,7 @@
     <string name="status_checking">Checking…</string>
     <string name="status_root_active">Root active (uid=0)</string>
     <string name="status_root_none">No root access</string>
+    <string name="status_root_grant_hint">Grant root to PhantomRoot in KernelSU if already rooted</string>
     <string name="status_root_timeout">Root check timed out</string>
     <string name="status_root_error">Root check failed</string>
     <string name="status_hook_active">Hook ran this boot (/dev/df)</string>
@@ -24,6 +25,18 @@
     <string name="status_modules_na">—</string>
     <string name="uptime_fmt_hm">%1$dh %2$dm</string>
     <string name="uptime_fmt_dhm">%1$dd %2$dh %3$dm</string>
+
+    <!-- Power actions -->
+    <string name="btn_soft_reboot">Soft Reboot</string>
+    <string name="btn_reboot">Reboot</string>
+    <string name="dlg_soft_reboot_title">Soft Reboot?</string>
+    <string name="dlg_soft_reboot_body">Restarts Android framework (zygote) in a few seconds without a full device reboot.</string>
+    <string name="dlg_reboot_title">Full Reboot?</string>
+    <string name="dlg_reboot_body">Reboots the entire device. Temporary root will be re-applied only if Start at Boot is enabled.</string>
+    <string name="dlg_confirm">Confirm</string>
+    <string name="dlg_cancel">Cancel</string>
+    <string name="power_need_root">Grant root access to PhantomRoot in KernelSU first</string>
+    <string name="power_failed">Command failed (exit %1$d)</string>
 
     <!-- Boot Guard -->
     <string name="guard_paused_title">Start at Boot paused by BootGuard</string>

@@ -15,9 +15,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Explicit read-only system probe inspired by Claude-Reverser/DFRoot-Samsung RootCheck.
- * Reports root state (uid=0), SELinux mode, uptime, hook marker, and KSU module count
- * without ever starting the native root loader.
+ * Explicit read-only system probe inspired by Claude-Reverser/DFRoot-Samsung RootCheck,
+ * plus safe helper to run explicit user-confirmed power commands (Soft Reboot / Reboot).
  */
 final class SystemStatusProbe {
     enum RootState { ACTIVE, NONE, TIMEOUT, ERROR }
@@ -28,19 +27,32 @@ final class SystemStatusProbe {
         final String selinux;
         final long uptimeMs;
         final int ksuModulesCount; // -1 if unavailable
+        final String suPath;
 
-        Snapshot(RootState rootState, boolean hookPresent, String selinux, long uptimeMs, int ksuModulesCount) {
+        Snapshot(RootState rootState, boolean hookPresent, String selinux, long uptimeMs, int ksuModulesCount, String suPath) {
             this.rootState = rootState;
             this.hookPresent = hookPresent;
             this.selinux = selinux;
             this.uptimeMs = uptimeMs;
             this.ksuModulesCount = ksuModulesCount;
+            this.suPath = suPath;
         }
     }
 
     interface Callback {
         void onResult(Snapshot snapshot);
     }
+
+    interface CmdCallback {
+        void onDone(int exitCode);
+    }
+
+    private static final String[] SU_CANDIDATES = {
+            "su",
+            "/system/bin/su",
+            "/system/xbin/su",
+            "/data/adb/ksu/bin/su",
+    };
 
     private static final Pattern ROOT_ID = Pattern.compile("(?m)^uid=0(?:\\([^\\r\\n)]*\\))?(?=\\s|$)");
     private static final Semaphore OUTPUT_SLOTS = new Semaphore(4);
@@ -57,38 +69,69 @@ final class SystemStatusProbe {
             String selinux = readSelinuxFile();
             RootState rootState = RootState.NONE;
             int modules = -1;
+            String workingSu = null;
 
-            try {
-                CmdRes idRes = execWithTimeout(new String[]{"su", "-c", "id"}, 3000L);
-                if (idRes.timedOut) {
-                    rootState = RootState.TIMEOUT;
-                } else if (idRes.exitCode == 0 && ROOT_ID.matcher(idRes.output).find()) {
-                    rootState = RootState.ACTIVE;
+            boolean anyTimeout = false;
+            for (String candidate : SU_CANDIDATES) {
+                if (candidate.startsWith("/") && !new File(candidate).exists()) continue;
+                try {
+                    CmdRes idRes = execWithTimeout(new String[]{candidate, "-c", "id"}, 2500L);
+                    if (idRes.timedOut) {
+                        anyTimeout = true;
+                        continue;
+                    }
+                    if (idRes.exitCode == 0 && ROOT_ID.matcher(idRes.output).find()) {
+                        rootState = RootState.ACTIVE;
+                        workingSu = candidate;
+                        break;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (rootState == RootState.ACTIVE && workingSu != null) {
+                try {
                     if ("Unknown".equals(selinux)) {
-                        CmdRes seRes = execWithTimeout(new String[]{"su", "-c", "getenforce"}, 2000L);
+                        CmdRes seRes = execWithTimeout(new String[]{workingSu, "-c", "getenforce"}, 2000L);
                         if (!seRes.timedOut && seRes.exitCode == 0 && !seRes.output.trim().isEmpty()) {
                             selinux = seRes.output.trim();
                         }
                     }
+                } catch (Exception ignored) {
+                }
+                try {
                     CmdRes modRes = execWithTimeout(
-                            new String[]{"su", "-c", "ls -1 /data/adb/modules 2>/dev/null | wc -l"},
+                            new String[]{workingSu, "-c", "ls -1 /data/adb/modules 2>/dev/null | wc -l"},
                             2000L
                     );
                     if (!modRes.timedOut && modRes.exitCode == 0) {
-                        try {
-                            modules = Integer.parseInt(modRes.output.trim());
-                        } catch (NumberFormatException ignored) {
-                            modules = -1;
-                        }
+                        modules = Integer.parseInt(modRes.output.trim());
                     }
-                } else {
-                    rootState = RootState.NONE;
+                } catch (Exception ignored) {
+                    modules = -1;
                 }
-            } catch (Exception e) {
-                rootState = RootState.NONE;
+            } else if (anyTimeout) {
+                rootState = RootState.TIMEOUT;
             }
 
-            callback.onResult(new Snapshot(rootState, hookPresent, selinux, uptimeMs, modules));
+            callback.onResult(new Snapshot(rootState, hookPresent, selinux, uptimeMs, modules, workingSu));
+        });
+    }
+
+    static void runPowerCommandAsync(String suPath, boolean softReboot, CmdCallback callback) {
+        final String su = (suPath != null && !suPath.isEmpty()) ? suPath : "su";
+        final String cmd = softReboot
+                ? "setprop ctl.restart zygote"
+                : "(svc power reboot || /system/bin/reboot)";
+        WORKER.execute(() -> {
+            int code = -1;
+            try {
+                CmdRes res = execWithTimeout(new String[]{su, "-c", cmd}, 5000L);
+                code = res.timedOut ? -2 : res.exitCode;
+            } catch (Exception ignored) {
+                code = -1;
+            }
+            callback.onDone(code);
         });
     }
 

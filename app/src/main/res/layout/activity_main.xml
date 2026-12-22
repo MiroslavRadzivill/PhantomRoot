@@ -266,6 +266,43 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <!-- Power actions row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnSoftReboot"
+                            style="@android:style/Widget.Material.Button.Borderless"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_chip"
+                            android:maxLines="1"
+                            android:minWidth="0dp"
+                            android:text="@string/btn_soft_reboot"
+                            android:textAllCaps="false"
+                            android:textColor="@color/pr_on_surface"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/btnReboot"
+                            style="@android:style/Widget.Material.Button.Borderless"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_chip"
+                            android:maxLines="1"
+                            android:minWidth="0dp"
+                            android:text="@string/btn_reboot"
+                            android:textAllCaps="false"
+                            android:textColor="@color/pr_err"
+                            android:textSize="13sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- SU Manager & Run Card -->

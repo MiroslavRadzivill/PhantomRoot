@@ -1,6 +1,7 @@
 package df.root;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -64,6 +65,7 @@ public class MainActivity extends Activity implements IReporter {
     private int mActiveTab = TAB_HOME;
     private int mActiveLogFilter = LOG_CURRENT;
     private boolean mRunning = false;
+    private volatile String mWorkingSuPath = null;
 
     // Tabs & nav
     private View tabHome, tabLogs, tabSettings;
@@ -75,7 +77,7 @@ public class MainActivity extends Activity implements IReporter {
     private TextView chipSelinux, chipUptime, chipModules;
     private TextView txtManagerCount, txtManagerEmpty, txtCompatBody, txtCompatWarning;
     private Spinner spinnerSuManager;
-    private Button btnRun, btnRefreshStatus, btnCopyReport, btnGuardReset;
+    private Button btnRun, btnRefreshStatus, btnCopyReport, btnGuardReset, btnSoftReboot, btnReboot;
 
     // Log widgets
     private TextView chipLogCurrent, chipLogPrevious, chipLogBoot, txtUnfinishedBanner, outputView;
@@ -145,6 +147,8 @@ public class MainActivity extends Activity implements IReporter {
         chipUptime = findViewById(R.id.chipUptime);
         chipModules = findViewById(R.id.chipModules);
         btnRefreshStatus = findViewById(R.id.btnRefreshStatus);
+        btnSoftReboot = findViewById(R.id.btnSoftReboot);
+        btnReboot = findViewById(R.id.btnReboot);
         txtManagerCount = findViewById(R.id.txtManagerCount);
         txtManagerEmpty = findViewById(R.id.txtManagerEmpty);
         spinnerSuManager = findViewById(R.id.spinnerSuManager);
@@ -168,6 +172,8 @@ public class MainActivity extends Activity implements IReporter {
         btnResetGuardSettings = findViewById(R.id.btnResetGuardSettings);
 
         btnRefreshStatus.setOnClickListener(v -> refreshStatus());
+        btnSoftReboot.setOnClickListener(v -> confirmPowerAction(true));
+        btnReboot.setOnClickListener(v -> confirmPowerAction(false));
         btnRun.setOnClickListener(v -> startManualRun());
         btnGuardReset.setOnClickListener(v -> {
             BootGuard.reset(mDeCtx);
@@ -379,6 +385,7 @@ public class MainActivity extends Activity implements IReporter {
     private void refreshStatus() {
         txtRootState.setText(R.string.status_checking);
         SystemStatusProbe.probeAsync(snap -> mMain.post(() -> {
+            mWorkingSuPath = snap.suPath;
             switch (snap.rootState) {
                 case ACTIVE:
                     txtRootState.setText(R.string.status_root_active);
@@ -397,7 +404,11 @@ public class MainActivity extends Activity implements IReporter {
                     txtRootState.setTextColor(getColor(R.color.pr_on_surface));
                     break;
             }
-            txtHookState.setText(snap.hookPresent ? R.string.status_hook_active : R.string.status_hook_idle);
+            if (snap.hookPresent && snap.rootState != SystemStatusProbe.RootState.ACTIVE) {
+                txtHookState.setText(getString(R.string.status_hook_active) + " · " + getString(R.string.status_root_grant_hint));
+            } else {
+                txtHookState.setText(snap.hookPresent ? R.string.status_hook_active : R.string.status_hook_idle);
+            }
             chipSelinux.setText("Unknown".equals(snap.selinux) ? getString(R.string.status_selinux_hidden) : snap.selinux);
             chipUptime.setText(formatUptimeLocalized(snap.uptimeMs));
             if (snap.ksuModulesCount >= 0) {
@@ -406,6 +417,26 @@ public class MainActivity extends Activity implements IReporter {
                 chipModules.setText(R.string.status_modules_na);
             }
         }));
+    }
+
+    private void confirmPowerAction(boolean softReboot) {
+        if (mWorkingSuPath == null) {
+            Toast.makeText(this, R.string.power_need_root, Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(softReboot ? R.string.dlg_soft_reboot_title : R.string.dlg_reboot_title)
+                .setMessage(softReboot ? R.string.dlg_soft_reboot_body : R.string.dlg_reboot_body)
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .setPositiveButton(R.string.dlg_confirm, (d, w) ->
+                        SystemStatusProbe.runPowerCommandAsync(mWorkingSuPath, softReboot, rc -> {
+                            if (rc != 0) {
+                                mMain.post(() -> Toast.makeText(
+                                        this, getString(R.string.power_failed, rc), Toast.LENGTH_LONG
+                                ).show());
+                            }
+                        }))
+                .show();
     }
 
     private String formatUptimeLocalized(long elapsedMs) {
