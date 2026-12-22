@@ -27,6 +27,7 @@ public class BootReceiver extends BroadcastReceiver {
         final RunLogStore logStore = new RunLogStore(deCtx);
 
         if (new File("/dev/df").exists()) {
+            BootGuard.markObservedSuccessIfPending(deCtx, logStore);
             logStore.appendBootEvent(action + ": already hooked (/dev/df), skipping");
             Log.i(TAG, "boot: already hooked, skipping");
             return;

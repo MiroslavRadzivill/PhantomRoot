@@ -1,5 +1,6 @@
 package df.root;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -11,6 +12,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -46,6 +48,7 @@ public class MainActivity extends Activity implements IReporter {
 
     private static final String TAG = "dfroot";
     private static final int REQ_SAVE_LOG = 4101;
+    private static final int REQ_NOTIF_PERM = 4102;
     private static final int TAB_HOME = 0;
     private static final int TAB_LOGS = 1;
     private static final int TAB_SETTINGS = 2;
@@ -65,6 +68,7 @@ public class MainActivity extends Activity implements IReporter {
     private int mActiveTab = TAB_HOME;
     private int mActiveLogFilter = LOG_CURRENT;
     private boolean mRunning = false;
+    private boolean mUpdatingGuardUi = false;
     private volatile String mWorkingSuPath = null;
 
     // Tabs & nav
@@ -178,6 +182,7 @@ public class MainActivity extends Activity implements IReporter {
         btnGuardReset.setOnClickListener(v -> {
             BootGuard.reset(mDeCtx);
             BootGuard.setBootReceiverEnabled(this, true);
+            ensureNotificationPermission();
             refreshGuardUi();
             Toast.makeText(this, R.string.guard_reset_done, Toast.LENGTH_SHORT).show();
         });
@@ -341,11 +346,15 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void setupSettings() {
+        mUpdatingGuardUi = true;
         switchBootStart.setChecked(BootGuard.isBootReceiverEnabled(this));
+        mUpdatingGuardUi = false;
         switchBootStart.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (mUpdatingGuardUi) return;
             BootGuard.setBootReceiverEnabled(this, isChecked);
             if (isChecked) {
                 BootGuard.reset(mDeCtx);
+                ensureNotificationPermission();
             }
             refreshGuardUi();
         });
@@ -360,11 +369,20 @@ public class MainActivity extends Activity implements IReporter {
 
         btnResetGuardSettings.setOnClickListener(v -> {
             BootGuard.reset(mDeCtx);
+            BootGuard.setBootReceiverEnabled(this, true);
+            ensureNotificationPermission();
             refreshGuardUi();
             Toast.makeText(this, R.string.guard_reset_done, Toast.LENGTH_SHORT).show();
         });
 
         txtAboutBody.setText(getString(R.string.about_body, BuildConfig.VERSION_NAME));
+    }
+
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
+        }
     }
 
     private void refreshGuardUi() {
@@ -379,13 +397,19 @@ public class MainActivity extends Activity implements IReporter {
             txtGuardStatus.setText(getString(R.string.guard_status_ok, fails, BootGuard.MAX_CONSECUTIVE_FAILURES));
             txtGuardStatus.setTextColor(getColor(R.color.pr_on_surface_muted));
         }
+        mUpdatingGuardUi = true;
         switchBootStart.setChecked(BootGuard.isBootReceiverEnabled(this));
+        mUpdatingGuardUi = false;
     }
 
     private void refreshStatus() {
         txtRootState.setText(R.string.status_checking);
         SystemStatusProbe.probeAsync(snap -> mMain.post(() -> {
             mWorkingSuPath = snap.suPath;
+            if (snap.hookPresent) {
+                BootGuard.markObservedSuccessIfPending(mDeCtx, mLogStore);
+                refreshGuardUi();
+            }
             switch (snap.rootState) {
                 case ACTIVE:
                     txtRootState.setText(R.string.status_root_active);

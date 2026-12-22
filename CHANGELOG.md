@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.7-phantom.4
+- **BootGuard `BOOT_COUNT` fix:** counts at most one autorun attempt/failure per hardware `BOOT_COUNT` so `LOCKED_BOOT_COMPLETED` + `BOOT_COMPLETED` cannot burn both failures in a single boot.
+- **Soft reboot pending reconciliation:** clears `boot_pending` automatically whenever `/dev/df` is observed active (in `BootReceiver` and `MainActivity.refreshStatus()`).
+- **Runtime `POST_NOTIFICATIONS` request:** requests notification permission on Android 13+ when enabling Start at Boot or resetting BootGuard.
+- **Settings Reset & Switch listener fix:** Settings Reset now also re-enables `BootReceiver` (matching the warning banner), and `refreshGuardUi()` suppresses `switchBootStart`'s listener during programmatic updates.
+
 ## 4.7-phantom.3
 - Added **Soft Reboot** (`setprop ctl.restart zygote`) and **Reboot** buttons with confirmation dialogs inside the System Status card.
 - `SystemStatusProbe` now checks multiple `su` paths (`su`, `/system/bin/su`, `/system/xbin/su`, `/data/adb/ksu/bin/su`).
