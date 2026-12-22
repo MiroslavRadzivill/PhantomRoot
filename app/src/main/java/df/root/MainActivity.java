@@ -398,14 +398,25 @@ public class MainActivity extends Activity implements IReporter {
                     break;
             }
             txtHookState.setText(snap.hookPresent ? R.string.status_hook_active : R.string.status_hook_idle);
-            chipSelinux.setText(getString(R.string.status_selinux, snap.selinux));
-            chipUptime.setText(getString(R.string.status_uptime, snap.uptime));
+            chipSelinux.setText("Unknown".equals(snap.selinux) ? getString(R.string.status_selinux_hidden) : snap.selinux);
+            chipUptime.setText(formatUptimeLocalized(snap.uptimeMs));
             if (snap.ksuModulesCount >= 0) {
-                chipModules.setText(getString(R.string.status_modules, snap.ksuModulesCount));
+                chipModules.setText(String.valueOf(snap.ksuModulesCount));
             } else {
                 chipModules.setText(R.string.status_modules_na);
             }
         }));
+    }
+
+    private String formatUptimeLocalized(long elapsedMs) {
+        long totalSec = elapsedMs / 1000L;
+        long days = totalSec / 86400L;
+        long hours = (totalSec % 86400L) / 3600L;
+        long mins = (totalSec % 3600L) / 60L;
+        if (days > 0) {
+            return getString(R.string.uptime_fmt_dhm, days, hours, mins);
+        }
+        return getString(R.string.uptime_fmt_hm, hours, mins);
     }
 
     private void updateRunButton() {

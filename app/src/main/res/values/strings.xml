@@ -12,15 +12,18 @@
     <string name="status_refresh">Refresh</string>
     <string name="status_checking">Checking…</string>
     <string name="status_root_active">Root active (uid=0)</string>
-    <string name="status_root_none">No root</string>
+    <string name="status_root_none">No root access</string>
     <string name="status_root_timeout">Root check timed out</string>
     <string name="status_root_error">Root check failed</string>
-    <string name="status_hook_active">Hook ran in this boot</string>
+    <string name="status_hook_active">Hook ran this boot (/dev/df)</string>
     <string name="status_hook_idle">Not triggered this boot</string>
-    <string name="status_selinux">SELinux: %1$s</string>
-    <string name="status_uptime">Uptime: %1$s</string>
-    <string name="status_modules">KSU modules: %1$d</string>
-    <string name="status_modules_na">KSU modules: —</string>
+    <string name="status_chip_selinux_label">SELINUX</string>
+    <string name="status_chip_uptime_label">UPTIME</string>
+    <string name="status_chip_modules_label">KSU MODULES</string>
+    <string name="status_selinux_hidden">Hidden</string>
+    <string name="status_modules_na">—</string>
+    <string name="uptime_fmt_hm">%1$dh %2$dm</string>
+    <string name="uptime_fmt_dhm">%1$dd %2$dh %3$dm</string>
 
     <!-- Boot Guard -->
     <string name="guard_paused_title">Start at Boot paused by BootGuard</string>
@@ -38,18 +41,18 @@
     <string name="manager_card_title">SU Manager</string>
     <string name="manager_select_prompt">Select a SU Manager</string>
     <string name="manager_none_found">No compatible SU manager found (install KernelSU / KernelSU-Next / KowSU)</string>
-    <string name="manager_detected_count">Detected: %1$d</string>
+    <string name="manager_detected_count">Found: %1$d</string>
     <string name="btn_run">Start</string>
     <string name="btn_running">Running…</string>
-    <string name="btn_already_run">Already executed this boot (/dev/df)</string>
+    <string name="btn_already_run">Already run this boot (/dev/df)</string>
     <string name="run_success">PhantomRoot: SUCCESS</string>
     <string name="run_err_ksud">PhantomRoot: ksud exited with error</string>
     <string name="run_err_generic">PhantomRoot: Error — check logs &amp; dmesg</string>
     <string name="run_err_patch">PhantomRoot: Failed to patch files (likely patched kernel)</string>
 
     <!-- Compatibility Check -->
-    <string name="compat_title">Pre-flight Check</string>
-    <string name="compat_copy_report">Copy Report</string>
+    <string name="compat_title">Compatibility</string>
+    <string name="compat_copy_report">Copy</string>
     <string name="compat_device">Device</string>
     <string name="compat_android">Android / Patch</string>
     <string name="compat_kernel">Kernel</string>
@@ -58,8 +61,8 @@
     <string name="compat_paths">System paths</string>
     <string name="compat_kernel_61_warn">Kernel 6.1 detected: upstream notes occasional accidental mitigation on some 6.1 builds.</string>
     <string name="compat_abi_warn">Non-arm64 ABI detected — arm64-v8a is required.</string>
-    <string name="compat_path_ok">All checked targets readable/present</string>
-    <string name="compat_path_warn">Some paths missing/restricted (SELinux may hide them)</string>
+    <string name="compat_path_ok">All checked targets present</string>
+    <string name="compat_path_warn">Some paths hidden/missing</string>
     <string name="compat_copied">Report copied to clipboard</string>
 
     <!-- Logs -->
@@ -86,7 +89,7 @@
     <string name="pref_soft_reboot_summary">Applies to manual and boot runs. Protected by SoftRebootGate (max once per boot).</string>
     <string name="pref_disable_modules_title">Disable KSU Modules</string>
     <string name="pref_disable_modules_summary">Use if a broken module causes crashes. Next run disables all KernelSU modules.</string>
-    <string name="pref_reset_guard">Reset BootGuard Counter</string>
+    <string name="pref_reset_guard">Reset BootGuard</string>
     <string name="about_title">About</string>
     <string name="about_body">PhantomRoot %1$s\nBased on diabl0w/DFRoot (GPL-2.0).\nUpstream exploit and native kernel modules are untouched.\n\nDiagnostics &amp; safety patterns inspired by:\n• Claude-Reverser/DFRoot-Samsung\n• a2333c/DFRoot\n• kun520ovo/DFRoot-Shizuku</string>
     <string name="about_clean_install">Note: uses fork signing key (applicationId df.root). Uninstall upstream DFRoot before first install.</string>

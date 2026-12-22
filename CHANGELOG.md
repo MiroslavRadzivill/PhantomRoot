@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.7-phantom.2
+- Replaced cramped 1-line status chips with 2-line label+value tiles (`SELINUX` / `АПТАЙМ` / `МОДУЛИ`) — zero clipping.
+- Localized uptime formatting (`20ч 24м` / `2д 3ч 15м`) and changed `"Unknown"` SELinux label to `"Скрыт"` / `"Hidden"`.
+- Fixed button height & text wrapping on `btnRun` (`minHeight=52dp`, `wrap_content`, shorter label).
+- Disabled `ALL_CAPS` on buttons and shortened bottom log actions (`Копия` / `Экспорт` / `Файл` / `Очистить`) and Compatibility header (`Совместимость` + `Отчёт`).
+- Fixed release workflow (`permissions: contents: write`, `softprops/action-gh-release@v2`).
+
 ## 4.7-phantom.1
 Based on `diabl0w/DFRoot` v4.7 (`ExploitRunner`, `jni/`, and `lkm/` untouched).
 

@@ -26,14 +26,14 @@ final class SystemStatusProbe {
         final RootState rootState;
         final boolean hookPresent;
         final String selinux;
-        final String uptime;
+        final long uptimeMs;
         final int ksuModulesCount; // -1 if unavailable
 
-        Snapshot(RootState rootState, boolean hookPresent, String selinux, String uptime, int ksuModulesCount) {
+        Snapshot(RootState rootState, boolean hookPresent, String selinux, long uptimeMs, int ksuModulesCount) {
             this.rootState = rootState;
             this.hookPresent = hookPresent;
             this.selinux = selinux;
-            this.uptime = uptime;
+            this.uptimeMs = uptimeMs;
             this.ksuModulesCount = ksuModulesCount;
         }
     }
@@ -53,7 +53,7 @@ final class SystemStatusProbe {
     static void probeAsync(Callback callback) {
         WORKER.execute(() -> {
             boolean hookPresent = new File("/dev/df").exists();
-            String uptime = formatUptime(SystemClock.elapsedRealtime());
+            long uptimeMs = SystemClock.elapsedRealtime();
             String selinux = readSelinuxFile();
             RootState rootState = RootState.NONE;
             int modules = -1;
@@ -88,7 +88,7 @@ final class SystemStatusProbe {
                 rootState = RootState.NONE;
             }
 
-            callback.onResult(new Snapshot(rootState, hookPresent, selinux, uptime, modules));
+            callback.onResult(new Snapshot(rootState, hookPresent, selinux, uptimeMs, modules));
         });
     }
 
