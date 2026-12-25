@@ -140,11 +140,39 @@ final class RunLogStore {
         return v == null || v.isEmpty() ? "unknown" : v;
     }
 
+    private static final int TRIM_HYSTERESIS_BYTES = 16 * 1024;
+
     private static void writeString(File file, String content, boolean append) {
-        try (FileOutputStream fos = new FileOutputStream(file, append)) {
+        if (!append) {
+            writeAtomic(file, content);
+            return;
+        }
+        try (FileOutputStream fos = new FileOutputStream(file, true)) {
             fos.write(content.getBytes(StandardCharsets.UTF_8));
             fos.flush();
+            fos.getFD().sync();
         } catch (IOException ignored) {
+        }
+    }
+
+    private static void writeAtomic(File file, String content) {
+        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+        try (FileOutputStream fos = new FileOutputStream(tmp, false)) {
+            fos.write(content.getBytes(StandardCharsets.UTF_8));
+            fos.flush();
+            fos.getFD().sync();
+        } catch (IOException ignored) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return;
+        }
+        if (!tmp.renameTo(file)) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            if (!tmp.renameTo(file)) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
         }
     }
 
@@ -156,7 +184,7 @@ final class RunLogStore {
             int n;
             while ((n = fis.read(buf)) >= 0) {
                 out.write(buf, 0, n);
-                if (out.size() > MAX_LOG_BYTES + 16384) break;
+                if (out.size() > MAX_LOG_BYTES + TRIM_HYSTERESIS_BYTES + 16384) break;
             }
             return out.toString(StandardCharsets.UTF_8.name());
         } catch (IOException e) {
@@ -165,7 +193,7 @@ final class RunLogStore {
     }
 
     private static void trimIfNeeded(File file) {
-        if (file.length() <= MAX_LOG_BYTES) return;
+        if (file.length() <= MAX_LOG_BYTES + TRIM_HYSTERESIS_BYTES) return;
         String text = readString(file);
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         int keep = MAX_LOG_BYTES - TRUNCATED_BANNER.length();
@@ -175,6 +203,6 @@ final class RunLogStore {
         if (nl >= 0 && nl < 256) {
             tail = tail.substring(nl + 1);
         }
-        writeString(file, TRUNCATED_BANNER + tail, false);
+        writeAtomic(file, TRUNCATED_BANNER + tail);
     }
 }

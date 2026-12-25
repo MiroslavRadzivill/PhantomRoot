@@ -20,7 +20,7 @@ import android.provider.Settings;
  */
 final class BootGuard {
     static final String PREFS_GUARD = "phantomroot_guard";
-    static final int MAX_CONSECUTIVE_FAILURES = 2;
+    static final int MAX_CONSECUTIVE_FAILURES = GuardCore.MAX_CONSECUTIVE_FAILURES;
 
     private static final String KEY_PENDING = "boot_pending";
     private static final String KEY_PENDING_BOOT = "boot_pending_boot_count";
@@ -28,6 +28,8 @@ final class BootGuard {
     private static final String KEY_LAST_ATTEMPT_BOOT = "last_attempt_boot_count";
     private static final String KEY_FAIL_COUNT = "boot_fail_count";
     private static final String KEY_PAUSED = "boot_paused";
+    private static final String KEY_LEASED_EPOCH = "boot_leased_epoch";
+    private static final String KEY_EPOCH_MISMATCH = "boot_epoch_mismatch";
     private static final String KEY_SOFT_REBOOT_BOOT_COUNT = "soft_reboot_boot_count";
     private static final String CHANNEL_ID = "phantomroot_safety";
 
@@ -37,6 +39,43 @@ final class BootGuard {
 
     private static int currentBootCount(Context deCtx) {
         return Settings.Global.getInt(deCtx.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+    }
+
+    static String getCurrentEpoch() {
+        String kernel = System.getProperty("os.version");
+        if (kernel == null || kernel.isEmpty()) kernel = "unknown";
+        return GuardCore.formatEpoch(
+                android.os.Build.FINGERPRINT,
+                android.os.Build.VERSION.SECURITY_PATCH,
+                kernel,
+                BuildConfig.VERSION_CODE
+        );
+    }
+
+    private static GuardCore.State loadState(SharedPreferences p) {
+        return new GuardCore.State(
+                p.getBoolean(KEY_PENDING, false),
+                p.getInt(KEY_PENDING_BOOT, -2),
+                p.getInt(KEY_LAST_FAILED_BOOT, -2),
+                p.getInt(KEY_LAST_ATTEMPT_BOOT, -2),
+                p.getInt(KEY_FAIL_COUNT, 0),
+                p.getBoolean(KEY_PAUSED, false),
+                p.getString(KEY_LEASED_EPOCH, ""),
+                p.getBoolean(KEY_EPOCH_MISMATCH, false)
+        );
+    }
+
+    private static void saveState(SharedPreferences p, GuardCore.State s) {
+        p.edit()
+                .putBoolean(KEY_PENDING, s.pending)
+                .putInt(KEY_PENDING_BOOT, s.pendingBoot)
+                .putInt(KEY_LAST_FAILED_BOOT, s.lastFailedBoot)
+                .putInt(KEY_LAST_ATTEMPT_BOOT, s.lastAttemptBoot)
+                .putInt(KEY_FAIL_COUNT, s.failCount)
+                .putBoolean(KEY_PAUSED, s.paused)
+                .putString(KEY_LEASED_EPOCH, s.leasedEpoch)
+                .putBoolean(KEY_EPOCH_MISMATCH, s.epochMismatch)
+                .commit();
     }
 
     static boolean isBootReceiverEnabled(Context ctx) {
@@ -59,25 +98,30 @@ final class BootGuard {
         return prefs(deCtx).getBoolean(KEY_PAUSED, false);
     }
 
+    static boolean isEpochMismatch(Context deCtx) {
+        return prefs(deCtx).getBoolean(KEY_EPOCH_MISMATCH, false);
+    }
+
+    static String getLeasedEpoch(Context deCtx) {
+        return prefs(deCtx).getString(KEY_LEASED_EPOCH, "");
+    }
+
     static int getFailCount(Context deCtx) {
         return prefs(deCtx).getInt(KEY_FAIL_COUNT, 0);
     }
 
     /**
      * If /dev/df exists after a soft reboot killed the app before markResult(),
-     * reconcile pending state as success so the next reboot is not miscounted as a failure.
+     * reconcile pending state as success. Strict no-op when no boot run is pending.
      */
     static void markObservedSuccessIfPending(Context deCtx, RunLogStore logStore) {
         SharedPreferences p = prefs(deCtx);
-        if (!p.getBoolean(KEY_PENDING, false)
-                && (p.getBoolean(KEY_PAUSED, false) || p.getInt(KEY_FAIL_COUNT, 0) == 0)) {
+        GuardCore.State cur = loadState(p);
+        GuardCore.State next = GuardCore.markObservedSuccessIfPending(cur);
+        if (next == cur) {
             return;
         }
-        p.edit()
-                .putBoolean(KEY_PENDING, false)
-                .putInt(KEY_FAIL_COUNT, 0)
-                .putBoolean(KEY_PAUSED, false)
-                .commit();
+        saveState(p, next);
         if (logStore != null) {
             logStore.appendBootEvent("Observed /dev/df active; cleared pending state & reset failure counter");
         }
@@ -85,41 +129,46 @@ final class BootGuard {
 
     /**
      * Returns true if autorun is permitted to proceed for this boot broadcast.
-     * Enforces at most one counted attempt per hardware BOOT_COUNT.
+     * Enforces BOOT_COUNT deduplication, Epoch Lease (OTA/kernel/app guard), and max failures.
      */
     static boolean checkAndMarkStart(Context ctx, Context deCtx, RunLogStore logStore) {
         SharedPreferences p = prefs(deCtx);
         int curBoot = currentBootCount(deCtx);
+        String curEpoch = getCurrentEpoch();
+        GuardCore.State cur = loadState(p);
+        GuardCore.Decision d = GuardCore.checkAndMarkStart(cur, curBoot, curEpoch);
 
-        // Skip duplicate broadcast within the same boot if we already attempted it
-        if (curBoot >= 0 && p.getInt(KEY_LAST_ATTEMPT_BOOT, -2) == curBoot) {
+        if ("duplicate_boot".equals(d.reason)) {
             logStore.appendBootEvent("Skipping second broadcast in same boot_count=" + curBoot);
             return false;
         }
-
-        int fails = p.getInt(KEY_FAIL_COUNT, 0);
-        boolean wasPending = p.getBoolean(KEY_PENDING, false);
-        int pendingBoot = p.getInt(KEY_PENDING_BOOT, -2);
-        int lastFailedBoot = p.getInt(KEY_LAST_FAILED_BOOT, -2);
-
-        if (wasPending) {
-            if (pendingBoot < 0 || pendingBoot != lastFailedBoot) {
-                fails++;
-                lastFailedBoot = pendingBoot;
-                logStore.appendBootEvent("Previous boot run did not complete (boot=" + pendingBoot + ", fail count -> " + fails + ")");
-            }
+        if ("already_paused".equals(d.reason)) {
+            logStore.appendBootEvent("Skipping boot run: BootGuard is paused (epochMismatch=" + cur.epochMismatch + ")");
+            return false;
         }
 
-        if (fails >= MAX_CONSECUTIVE_FAILURES) {
-            p.edit()
-                    .putBoolean(KEY_PENDING, false)
-                    .putInt(KEY_FAIL_COUNT, fails)
-                    .putInt(KEY_LAST_FAILED_BOOT, lastFailedBoot)
-                    .putInt(KEY_LAST_ATTEMPT_BOOT, curBoot)
-                    .putBoolean(KEY_PAUSED, true)
-                    .commit();
+        if (d.accountedPreviousPending) {
+            logStore.appendBootEvent("Previous boot run did not complete (boot=" + cur.pendingBoot + ", fail count -> " + d.next.failCount + ")");
+        }
+
+        saveState(p, d.next);
+
+        if (d.epochMismatch) {
             setBootReceiverEnabled(ctx, false);
-            logStore.appendBootEvent("BootGuard PAUSED Start at Boot after " + fails + " failed/unfinished boots");
+            String delta = GuardCore.epochDeltaSummary(cur.leasedEpoch, curEpoch);
+            logStore.appendBootEvent("Epoch Lease PAUSED Start at Boot: " + delta);
+            postNotification(
+                    ctx,
+                    ctx.getString(R.string.guard_notif_epoch_title),
+                    ctx.getString(R.string.guard_notif_epoch_text, delta),
+                    1002
+            );
+            return false;
+        }
+
+        if (d.pauseNow) {
+            setBootReceiverEnabled(ctx, false);
+            logStore.appendBootEvent("BootGuard PAUSED Start at Boot after " + d.next.failCount + " failed/unfinished boots");
             postNotification(
                     ctx,
                     ctx.getString(R.string.guard_notif_paused_title),
@@ -129,46 +178,31 @@ final class BootGuard {
             return false;
         }
 
-        p.edit()
-                .putBoolean(KEY_PENDING, true)
-                .putInt(KEY_PENDING_BOOT, curBoot)
-                .putInt(KEY_LAST_ATTEMPT_BOOT, curBoot)
-                .putInt(KEY_LAST_FAILED_BOOT, lastFailedBoot)
-                .putInt(KEY_FAIL_COUNT, fails)
-                .commit();
-        return true;
+        return d.allow;
     }
 
     static void markResult(Context ctx, Context deCtx, int rc, RunLogStore logStore) {
         SharedPreferences p = prefs(deCtx);
         int curBoot = currentBootCount(deCtx);
-        if (rc == 0) {
-            p.edit()
-                    .putBoolean(KEY_PENDING, false)
-                    .putInt(KEY_FAIL_COUNT, 0)
-                    .putBoolean(KEY_PAUSED, false)
-                    .commit();
-            logStore.appendBootEvent("Boot run succeeded (rc=0); failure counter reset");
+        String curEpoch = getCurrentEpoch();
+        GuardCore.State cur = loadState(p);
+        GuardCore.Decision d = GuardCore.markResult(cur, curBoot, rc, curEpoch);
+
+        if ("ignored_not_pending".equals(d.reason)) {
+            logStore.appendBootEvent("Ignored duplicate failure callback (not pending, rc=" + rc + ")");
             return;
         }
 
-        int fails = p.getInt(KEY_FAIL_COUNT, 0);
-        int lastFailedBoot = p.getInt(KEY_LAST_FAILED_BOOT, -2);
-        if (curBoot < 0 || lastFailedBoot != curBoot) {
-            fails++;
-            lastFailedBoot = curBoot;
+        saveState(p, d.next);
+        if (rc == 0) {
+            logStore.appendBootEvent("Boot run succeeded (rc=0); failure counter reset & epoch leased");
+            return;
         }
-        boolean shouldPause = fails >= MAX_CONSECUTIVE_FAILURES;
-        p.edit()
-                .putBoolean(KEY_PENDING, false)
-                .putInt(KEY_FAIL_COUNT, fails)
-                .putInt(KEY_LAST_FAILED_BOOT, lastFailedBoot)
-                .putBoolean(KEY_PAUSED, shouldPause)
-                .commit();
-        logStore.appendBootEvent("Boot run exited rc=" + rc + " (boot=" + curBoot + ", fail count -> " + fails + ")");
-        if (shouldPause) {
+
+        logStore.appendBootEvent("Boot run exited rc=" + rc + " (boot=" + curBoot + ", fail count -> " + d.next.failCount + ")");
+        if (d.pauseNow) {
             setBootReceiverEnabled(ctx, false);
-            logStore.appendBootEvent("BootGuard PAUSED Start at Boot after " + fails + " failed boots");
+            logStore.appendBootEvent("BootGuard PAUSED Start at Boot after " + d.next.failCount + " failed boots");
             postNotification(
                     ctx,
                     ctx.getString(R.string.guard_notif_paused_title),
@@ -178,15 +212,26 @@ final class BootGuard {
         }
     }
 
+    static void markManualSuccess(Context deCtx, RunLogStore logStore) {
+        SharedPreferences p = prefs(deCtx);
+        GuardCore.State next = GuardCore.markManualSuccess(loadState(p), getCurrentEpoch());
+        saveState(p, next);
+        if (logStore != null) {
+            logStore.appendBootEvent("Manual run succeeded; Epoch Lease updated");
+        }
+    }
+
+    static void ensureEpochLease(Context deCtx) {
+        SharedPreferences p = prefs(deCtx);
+        GuardCore.State cur = loadState(p);
+        GuardCore.State next = GuardCore.ensureEpochLease(cur, getCurrentEpoch());
+        if (next != cur) {
+            saveState(p, next);
+        }
+    }
+
     static void reset(Context deCtx) {
-        prefs(deCtx).edit()
-                .putBoolean(KEY_PENDING, false)
-                .putInt(KEY_PENDING_BOOT, -2)
-                .putInt(KEY_LAST_FAILED_BOOT, -2)
-                .putInt(KEY_LAST_ATTEMPT_BOOT, -2)
-                .putInt(KEY_FAIL_COUNT, 0)
-                .putBoolean(KEY_PAUSED, false)
-                .commit();
+        saveState(prefs(deCtx), GuardCore.resetWithEpoch(getCurrentEpoch()));
     }
 
     /** Prevents endless soft-reboot cycles within the same hardware boot count. */

@@ -2,7 +2,9 @@ package df.root;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -299,7 +301,7 @@ public class MainActivity extends Activity implements IReporter {
             if (!txt.isEmpty()) copyText("PhantomRoot Log", txt, getString(R.string.log_copied));
         });
         findViewById(R.id.btnLogShare).setOnClickListener(v -> {
-            String txt = getActiveLogText();
+            String txt = getExportLogText();
             if (txt.isEmpty()) return;
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType("text/plain");
@@ -308,7 +310,7 @@ public class MainActivity extends Activity implements IReporter {
             startActivity(Intent.createChooser(share, getString(R.string.log_share_title)));
         });
         findViewById(R.id.btnLogSave).setOnClickListener(v -> {
-            String txt = getActiveLogText();
+            String txt = getExportLogText();
             if (txt.isEmpty()) return;
             Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             create.addCategory(Intent.CATEGORY_OPENABLE);
@@ -337,6 +339,58 @@ public class MainActivity extends Activity implements IReporter {
                 : mLogStore.readBoot();
     }
 
+    private String getExportLogText() {
+        String base = getActiveLogText();
+        if (base.isEmpty()) return "";
+        String exitInfo = collectExitInfoSummary();
+        return exitInfo.isEmpty() ? base : base + "\n\n" + exitInfo;
+    }
+
+    private String collectExitInfoSummary() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return "";
+            List<ApplicationExitInfo> reasons = am.getHistoricalProcessExitReasons(getPackageName(), 0, 5);
+            if (reasons == null || reasons.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder("=== Historical Process Exit Reasons (last 5) ===\n");
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+            for (ApplicationExitInfo info : reasons) {
+                sb.append(fmt.format(new java.util.Date(info.getTimestamp())))
+                        .append(" reason=").append(exitReasonName(info.getReason()))
+                        .append(" status=").append(info.getStatus())
+                        .append(" proc=").append(info.getProcessName());
+                String desc = info.getDescription();
+                if (desc != null && !desc.isEmpty()) {
+                    sb.append(" desc=").append(desc);
+                }
+                sb.append('\n');
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static String exitReasonName(int reason) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return String.valueOf(reason);
+        switch (reason) {
+            case ApplicationExitInfo.REASON_ANR: return "ANR";
+            case ApplicationExitInfo.REASON_CRASH: return "CRASH";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "CRASH_NATIVE";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "EXCESSIVE_RESOURCE";
+            case ApplicationExitInfo.REASON_EXIT_SELF: return "EXIT_SELF";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "INIT_FAILURE";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "LOW_MEMORY";
+            case ApplicationExitInfo.REASON_OTHER: return "OTHER";
+            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return "PERM_CHANGE";
+            case ApplicationExitInfo.REASON_SIGNALED: return "SIGNALED";
+            case ApplicationExitInfo.REASON_USER_REQUESTED: return "USER_REQUESTED";
+            case ApplicationExitInfo.REASON_USER_STOPPED: return "USER_STOPPED";
+            default: return "CODE_" + reason;
+        }
+    }
+
     private void renderActiveLog() {
         String txt = getActiveLogText();
         outputView.setText(txt.isEmpty() ? getString(R.string.log_empty) : txt);
@@ -353,7 +407,8 @@ public class MainActivity extends Activity implements IReporter {
             if (mUpdatingGuardUi) return;
             BootGuard.setBootReceiverEnabled(this, isChecked);
             if (isChecked) {
-                BootGuard.reset(mDeCtx);
+                // Record an epoch lease if missing without silently wiping failure count.
+                BootGuard.ensureEpochLease(mDeCtx);
                 ensureNotificationPermission();
             }
             refreshGuardUi();
@@ -387,9 +442,15 @@ public class MainActivity extends Activity implements IReporter {
 
     private void refreshGuardUi() {
         boolean paused = BootGuard.isPaused(mDeCtx);
+        boolean epochMismatch = BootGuard.isEpochMismatch(mDeCtx);
         int fails = BootGuard.getFailCount(mDeCtx);
         bannerGuardPaused.setVisibility(paused ? View.VISIBLE : View.GONE);
-        if (paused) {
+        if (paused && epochMismatch) {
+            String delta = GuardCore.epochDeltaSummary(BootGuard.getLeasedEpoch(mDeCtx), BootGuard.getCurrentEpoch());
+            txtGuardPausedBody.setText(getString(R.string.guard_epoch_paused_body, delta));
+            txtGuardStatus.setText(getString(R.string.guard_status_epoch_mismatch, delta));
+            txtGuardStatus.setTextColor(getColor(R.color.pr_warn));
+        } else if (paused) {
             txtGuardPausedBody.setText(getString(R.string.guard_paused_body, fails));
             txtGuardStatus.setText(getString(R.string.guard_status_paused, fails));
             txtGuardStatus.setTextColor(getColor(R.color.pr_warn));
@@ -503,6 +564,9 @@ public class MainActivity extends Activity implements IReporter {
                 rc = ExploitRunner.run(mDeCtx, this);
                 mLogStore.finishRun(rc, "manual");
                 final int finalRc = rc;
+                if (finalRc == 0) {
+                    BootGuard.markManualSuccess(mDeCtx, mLogStore);
+                }
                 String msg = finalRc == 0 ? getString(R.string.run_success)
                         : finalRc == 1 ? getString(R.string.run_err_ksud)
                         : finalRc == 2 ? getString(R.string.run_err_generic)
@@ -536,7 +600,7 @@ public class MainActivity extends Activity implements IReporter {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SAVE_LOG && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
-            String content = getActiveLogText();
+            String content = getExportLogText();
             try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                 if (os != null) {
                     os.write(content.getBytes(StandardCharsets.UTF_8));

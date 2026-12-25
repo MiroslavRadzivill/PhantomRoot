@@ -96,6 +96,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Run GuardCoreTest (BFS state-machine verifier)
+        run: |
+          TMP_OUT="$(mktemp -d)"
+          javac -d "$TMP_OUT" app/src/main/java/df/root/GuardCore.java tests/GuardCoreTest.java
+          java -cp "$TMP_OUT" GuardCoreTest
+          rm -rf "$TMP_OUT"
+
       - name: Build PhantomRoot APK
         run: |
           if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then

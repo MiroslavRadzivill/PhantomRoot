@@ -45,9 +45,13 @@
     <string name="guard_reset_done">Счётчик BootGuard сброшен</string>
     <string name="guard_status_ok">BootGuard: активен (сбоев: %1$d / %2$d)</string>
     <string name="guard_status_paused">BootGuard: на паузе после %1$d сбоев</string>
+    <string name="guard_epoch_paused_body">Среда изменилась (%1$s). Автозапуск поставлен на паузу (Epoch Lease) до одного ручного запуска или подтверждения новой среды.</string>
+    <string name="guard_status_epoch_mismatch">BootGuard: пауза — среда изменилась (%1$s)</string>
     <string name="guard_notif_channel">Защита PhantomRoot</string>
     <string name="guard_notif_paused_title">Автозапуск поставлен на паузу</string>
     <string name="guard_notif_paused_text">Прошлый старт при загрузке не завершился. Открой PhantomRoot и проверь логи.</string>
+    <string name="guard_notif_epoch_title">Среда изменилась — автозапуск на паузе</string>
+    <string name="guard_notif_epoch_text">%1$s. Открой PhantomRoot для первого ручного запуска.</string>
     <string name="guard_notif_boot_title">Автозапуск PhantomRoot</string>
 
     <!-- SU Manager & Main Action -->

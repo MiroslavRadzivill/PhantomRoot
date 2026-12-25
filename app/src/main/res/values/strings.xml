@@ -45,9 +45,13 @@
     <string name="guard_reset_done">BootGuard reset</string>
     <string name="guard_status_ok">BootGuard: ready (failures: %1$d / %2$d)</string>
     <string name="guard_status_paused">BootGuard: paused after %1$d failures</string>
+    <string name="guard_epoch_paused_body">Environment changed (%1$s). Start at Boot was paused by Epoch Lease until you run once manually or confirm the new environment.</string>
+    <string name="guard_status_epoch_mismatch">BootGuard: paused — environment changed (%1$s)</string>
     <string name="guard_notif_channel">PhantomRoot Safety</string>
     <string name="guard_notif_paused_title">Autorun paused</string>
     <string name="guard_notif_paused_text">Previous boot run did not complete safely. Open PhantomRoot to check logs.</string>
+    <string name="guard_notif_epoch_title">Environment changed — autorun paused</string>
+    <string name="guard_notif_epoch_text">%1$s. Open PhantomRoot for first manual run.</string>
     <string name="guard_notif_boot_title">PhantomRoot boot run</string>
 
     <!-- SU Manager & Main Action -->
