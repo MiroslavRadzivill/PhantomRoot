@@ -110,4 +110,11 @@
     <string name="about_title">About</string>
     <string name="about_body">PhantomRoot %1$s\nBased on diabl0w/DFRoot (GPL-2.0).\nUpstream exploit and native kernel modules are untouched.\n\nDiagnostics &amp; safety patterns inspired by:\n• Claude-Reverser/DFRoot-Samsung\n• a2333c/DFRoot\n• kun520ovo/DFRoot-Shizuku</string>
     <string name="about_clean_install">Note: uses fork signing key (applicationId df.root). Uninstall upstream DFRoot before first install.</string>
+    <string name="guard_status_ota_drift">Environment changed (%1$s) — after reboot autorun pauses, first run manual</string>
+    <string name="qs_tile_label">PhantomRoot</string>
+    <string name="qs_tile_root_active">Root active</string>
+    <string name="qs_tile_epoch_paused">Epoch Lease paused</string>
+    <string name="qs_tile_paused">BootGuard paused</string>
+    <string name="qs_tile_boot_off">Autorun off</string>
+    <string name="qs_tile_idle">Idle</string>
 </resources>

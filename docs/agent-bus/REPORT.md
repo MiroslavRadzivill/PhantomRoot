@@ -19,3 +19,8 @@
 ## Границы и остаток
 - `jni/`, `lkm/`, `ExploitRunner.java` не трогались, секретов в репо нет.
 - Из `TASK.md` не делалось: удаление `SettingsActivity` (отдельным небольшим коммитом при необходимости) и неделя shadow-логирования Epoch Lease перед жёсткой паузой.
+
+## Задача 002: OTA-сторож + QS-плитка статуса
+- `OtaGuard.java`: наблюдение за изменением `ro.boot.vbmeta.digest`, `ro.boot.slot_suffix` и расхождением `Epoch Lease` при открытии `MainActivity` (только предупреждение, поведение автозапуска не меняется).
+- `StatusTileService.java` + `ic_qs_root.xml` + `AndroidManifest.xml`: плитка показывает `Root активен` / `Пауза Epoch Lease` / `Пауза BootGuard` / `Автозапуск выкл.` / `Ожидание`; тап открывает `MainActivity` и не запускает эксплойт.
+- `jni/`, `lkm/`, `ExploitRunner.java` не трогались.

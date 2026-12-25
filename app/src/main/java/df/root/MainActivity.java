@@ -455,8 +455,14 @@ public class MainActivity extends Activity implements IReporter {
             txtGuardStatus.setText(getString(R.string.guard_status_paused, fails));
             txtGuardStatus.setTextColor(getColor(R.color.pr_warn));
         } else {
-            txtGuardStatus.setText(getString(R.string.guard_status_ok, fails, BootGuard.MAX_CONSECUTIVE_FAILURES));
-            txtGuardStatus.setTextColor(getColor(R.color.pr_on_surface_muted));
+            OtaGuard.Observation ota = OtaGuard.observe(mDeCtx);
+            if (ota.driftDetected) {
+                txtGuardStatus.setText(getString(R.string.guard_status_ota_drift, ota.summary));
+                txtGuardStatus.setTextColor(getColor(R.color.pr_warn));
+            } else {
+                txtGuardStatus.setText(getString(R.string.guard_status_ok, fails, BootGuard.MAX_CONSECUTIVE_FAILURES));
+                txtGuardStatus.setTextColor(getColor(R.color.pr_on_surface_muted));
+            }
         }
         mUpdatingGuardUi = true;
         switchBootStart.setChecked(BootGuard.isBootReceiverEnabled(this));

@@ -110,4 +110,11 @@
     <string name="about_title">О приложении</string>
     <string name="about_body">PhantomRoot %1$s\nФорк diabl0w/DFRoot (GPL-2.0).\nЭксплойт и нативные модули апстрима не изменены.\n\nИдеи диагностики и защиты взяты из:\n• Claude-Reverser/DFRoot-Samsung\n• a2333c/DFRoot\n• kun520ovo/DFRoot-Shizuku</string>
     <string name="about_clean_install">Важно: используется ключ форка (applicationId df.root). Перед первой установкой удалите оригинальный DFRoot.</string>
+    <string name="guard_status_ota_drift">Среда изменилась (%1$s) — после перезагрузки автозапуск встанет на паузу, первый запуск вручную</string>
+    <string name="qs_tile_label">PhantomRoot</string>
+    <string name="qs_tile_root_active">Root активен</string>
+    <string name="qs_tile_epoch_paused">Пауза Epoch Lease</string>
+    <string name="qs_tile_paused">Пауза BootGuard</string>
+    <string name="qs_tile_boot_off">Автозапуск выкл.</string>
+    <string name="qs_tile_idle">Ожидание</string>
 </resources>
