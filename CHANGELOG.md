@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.7-phantom.5
+- **`GuardCore` & `Epoch Lease`:** extracted pure-JVM boot-guard state machine with BFS verification tests, fixed pending/failure reset bug, and added Epoch Lease tracking.
+- **Atomic `RunLogStore` & ExitInfo export:** `fd.sync()`, atomic `.tmp -> rename` writes with 16 KiB hysteresis, and `ApplicationExitInfo` export.
+- **Observation-only `OtaGuard`:** warns when `ro.boot.vbmeta.digest`, `ro.boot.slot_suffix`, or Epoch Lease change (no autorun changes).
+- **Read-only Quick Settings tile (`StatusTileService`):** displays current root/guard status; tap opens `MainActivity` and never triggers the exploit.
+
 ## 4.7-phantom.4
 - **BootGuard `BOOT_COUNT` fix:** counts at most one autorun attempt/failure per hardware `BOOT_COUNT` so `LOCKED_BOOT_COMPLETED` + `BOOT_COMPLETED` cannot burn both failures in a single boot.
 - **Soft reboot pending reconciliation:** clears `boot_pending` automatically whenever `/dev/df` is observed active (in `BootReceiver` and `MainActivity.refreshStatus()`).
