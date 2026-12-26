@@ -27,3 +27,7 @@
 
 ## Обновление: удаление Causal Bus
 - Удалён `Read-Only Causal Bus v1` (`CausalBusProvider.java` и `READ_CAUSAL_BUS` из манифеста). `StatusTileService` и `OtaGuard` сохранены.
+
+## Финальный статус (`f7a25b1`, CI `51839875035` = `success`)
+- Все 8 LKM + `build-phantomroot` зелёные; свежий подписанный APK `CN=Neuromaniac AI` передан пользователю.
+- Остаток на следующий шаг (по ревью Muse): по желанию убрать мёртвую `SettingsActivity` и проверить `OtaGuard` + QS-плитку на устройстве.
