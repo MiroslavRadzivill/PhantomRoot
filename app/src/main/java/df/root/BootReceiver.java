@@ -38,11 +38,12 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
 
-        if (!BootGuard.checkAndMarkStart(context, deCtx, logStore)) {
+        if (!BootGuard.checkAndMarkStart(context, deCtx, action, logStore)) {
             INFLIGHT.set(0);
             return;
         }
 
+        final boolean isLockedBoot = Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action);
         logStore.appendBootEvent(action + ": starting boot run");
         logStore.startNewRun("boot (" + action + ")");
 
@@ -78,15 +79,15 @@ public class BootReceiver extends BroadcastReceiver {
             try {
                 rc = ExploitRunner.run(deCtx, reporter);
                 logStore.finishRun(rc, "boot");
-                BootGuard.markResult(context, deCtx, rc, logStore);
-            } catch (Exception e) {
-                Log.e(TAG, "boot: exception", e);
-                logStore.appendCurrent("\nexception: " + e + "\n");
+                BootGuard.markResult(context, deCtx, rc, isLockedBoot, logStore);
+            } catch (Throwable t) {
+                Log.e(TAG, "boot: throwable", t);
+                logStore.appendCurrent("\nexception: " + t + "\n");
                 logStore.finishRun(-1, "exception");
-                BootGuard.markResult(context, deCtx, -1, logStore);
+                BootGuard.markResult(context, deCtx, -1, isLockedBoot, logStore);
             } finally {
                 if (restoreSoftReboot) {
-                    dePrefs.edit().putBoolean(ExploitRunner.PREF_SOFT_REBOOT, true).apply();
+                    dePrefs.edit().putBoolean(ExploitRunner.PREF_SOFT_REBOOT, true).commit();
                 }
                 INFLIGHT.set(0);
                 if (wl != null && wl.isHeld()) {

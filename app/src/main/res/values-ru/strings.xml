@@ -52,6 +52,9 @@
     <string name="guard_notif_paused_text">Прошлый старт при загрузке не завершился. Открой PhantomRoot и проверь логи.</string>
     <string name="guard_notif_epoch_title">Среда изменилась — автозапуск на паузе</string>
     <string name="guard_notif_epoch_text">%1$s. Открой PhantomRoot для первого ручного запуска.</string>
+    <string name="guard_notif_failed_title">Сбой автозапуска (код %1$d)</string>
+    <string name="guard_notif_failed_text">Автозапуск завершился с ошибкой. Нажмите, чтобы открыть логи.</string>
+    <string name="guard_notif_failed_retry_text">Ранний запуск не удался — будет одна повторная попытка после разблокировки. Нажмите для логов.</string>
     <string name="guard_notif_boot_title">Автозапуск PhantomRoot</string>
 
     <!-- SU Manager & Main Action -->

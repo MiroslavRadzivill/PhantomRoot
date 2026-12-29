@@ -29,6 +29,7 @@ public class GuardCoreTest {
         testTwoRealFailuresPauseAutorun();
         testEnsureEpochLeaseDoesNotWipeFailCount();
         testManualSuccessReSignsEpochAndClearsPause();
+        testBootCompletedSingleRetryAfterEarlyFailure();
         testExhaustiveBfsInvariants();
         System.out.println("GuardCoreTest: ALL " + checks + " assertions PASSED");
     }
@@ -116,6 +117,34 @@ public class GuardCoreTest {
         State afterManual = GuardCore.markManualSuccess(paused, e2);
         check(!afterManual.paused && !afterManual.epochMismatch && afterManual.failCount == 0, "manual ok clears pause");
         check(e2.equals(afterManual.leasedEpoch), "manual ok re-signs epoch");
+    }
+
+    private static void testBootCompletedSingleRetryAfterEarlyFailure() {
+        String e1 = GuardCore.formatEpoch("fp1", "2026-12-01", "6.12.30", 4075);
+        String e2 = GuardCore.formatEpoch("fp2", "2027-01-01", "6.12.30", 4075);
+        State s = GuardCore.resetWithEpoch(e1);
+        Decision start = GuardCore.checkAndMarkStart(s, 582, e1);
+        check(start.allow, "early boot starts");
+        check(!GuardCore.canRetryAfterEarlyFailure(start.next, 582, true, -2, e1), "no retry while still pending");
+
+        Decision earlyFail = GuardCore.markResult(start.next, 582, 3, e1);
+        check(earlyFail.next.failCount == 1 && !earlyFail.next.pending && !earlyFail.next.paused, "early rc=3 recorded once");
+        check(!GuardCore.canRetryAfterEarlyFailure(earlyFail.next, 582, false, -2, e1), "no retry on non-BOOT_COMPLETED");
+        check(!GuardCore.canRetryAfterEarlyFailure(earlyFail.next, 582, true, 582, e1), "no second retry in same boot");
+        check(!GuardCore.canRetryAfterEarlyFailure(earlyFail.next, 582, true, -2, e2), "no retry on epoch mismatch");
+        check(GuardCore.canRetryAfterEarlyFailure(earlyFail.next, 582, true, -2, e1), "single retry allowed on BOOT_COMPLETED");
+
+        State retryStart = GuardCore.markRetryStart(earlyFail.next, 582);
+        check(retryStart.pending && retryStart.failCount == 1, "retry marks pending without changing failCount");
+
+        Decision retryFail = GuardCore.markResult(retryStart, 582, 3, e1);
+        check(retryFail.next.failCount == 1 && !retryFail.next.paused, "retry failure does not double-count same boot");
+
+        Decision retryOk = GuardCore.markResult(retryStart, 582, 0, e1);
+        check(retryOk.next.failCount == 0 && !retryOk.next.pending && !retryOk.next.paused, "retry success resets state");
+
+        State paused = new State(false, 582, 582, 582, 2, true, e1, false);
+        check(!GuardCore.canRetryAfterEarlyFailure(paused, 582, true, -2, e1), "paused state never retries");
     }
 
     private static void testExhaustiveBfsInvariants() {

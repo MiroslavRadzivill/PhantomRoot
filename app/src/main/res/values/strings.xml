@@ -52,6 +52,9 @@
     <string name="guard_notif_paused_text">Previous boot run did not complete safely. Open PhantomRoot to check logs.</string>
     <string name="guard_notif_epoch_title">Environment changed — autorun paused</string>
     <string name="guard_notif_epoch_text">%1$s. Open PhantomRoot for first manual run.</string>
+    <string name="guard_notif_failed_title">Boot run failed (rc=%1$d)</string>
+    <string name="guard_notif_failed_text">Automatic start failed. Tap to inspect logs.</string>
+    <string name="guard_notif_failed_retry_text">Early boot start failed — will retry once after unlock. Tap to view logs.</string>
     <string name="guard_notif_boot_title">PhantomRoot boot run</string>
 
     <!-- SU Manager & Main Action -->

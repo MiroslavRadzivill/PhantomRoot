@@ -51,6 +51,7 @@ public class MainActivity extends Activity implements IReporter {
     private static final String TAG = "dfroot";
     private static final int REQ_SAVE_LOG = 4101;
     private static final int REQ_NOTIF_PERM = 4102;
+    static final String EXTRA_OPEN_TAB = "open_tab";
     private static final int TAB_HOME = 0;
     private static final int TAB_LOGS = 1;
     private static final int TAB_SETTINGS = 2;
@@ -127,6 +128,21 @@ public class MainActivity extends Activity implements IReporter {
         refreshGuardUi();
         refreshStatus();
         renderActiveLog();
+        handleTabIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleTabIntent(intent);
+    }
+
+    private void handleTabIntent(Intent intent) {
+        if (intent == null) return;
+        if ("logs".equals(intent.getStringExtra(EXTRA_OPEN_TAB))) {
+            selectTab(TAB_LOGS);
+        }
     }
 
     @Override

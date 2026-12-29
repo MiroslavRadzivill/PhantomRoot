@@ -295,4 +295,29 @@ public final class GuardCore {
         }
         return new State(s.pending, s.pendingBoot, s.lastFailedBoot, s.lastAttemptBoot, s.failCount, s.paused, safe(currentEpoch), s.epochMismatch);
     }
+
+    /**
+     * Allow at most one retry on BOOT_COMPLETED in the same hardware boot when an earlier
+     * LOCKED_BOOT_COMPLETED attempt returned cleanly with a non-zero exit code (not a crash/hang).
+     */
+    public static boolean canRetryAfterEarlyFailure(
+            State s,
+            int curBoot,
+            boolean isBootCompleted,
+            int lastRetriedBoot,
+            String currentEpoch
+    ) {
+        if (!isBootCompleted || curBoot < 0) return false;
+        if (s.paused || s.pending) return false;
+        if (s.lastAttemptBoot != curBoot || s.lastFailedBoot != curBoot) return false;
+        if (lastRetriedBoot == curBoot) return false;
+        if (s.failCount <= 0 || s.failCount >= MAX_CONSECUTIVE_FAILURES) return false;
+        String curEpoch = safe(currentEpoch);
+        return s.leasedEpoch.isEmpty() || curEpoch.isEmpty() || s.leasedEpoch.equals(curEpoch);
+    }
+
+    /** Transition state to pending for the single BOOT_COMPLETED retry without altering failCount. */
+    public static State markRetryStart(State s, int curBoot) {
+        return new State(true, curBoot, s.lastFailedBoot, curBoot, s.failCount, false, s.leasedEpoch, false);
+    }
 }

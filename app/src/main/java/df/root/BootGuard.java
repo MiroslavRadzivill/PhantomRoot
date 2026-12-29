@@ -31,6 +31,7 @@ final class BootGuard {
     private static final String KEY_LEASED_EPOCH = "boot_leased_epoch";
     private static final String KEY_EPOCH_MISMATCH = "boot_epoch_mismatch";
     private static final String KEY_SOFT_REBOOT_BOOT_COUNT = "soft_reboot_boot_count";
+    private static final String KEY_RETRY_BOOT_COUNT = "boot_retry_boot_count";
     private static final String CHANNEL_ID = "phantomroot_safety";
 
     private static SharedPreferences prefs(Context deCtx) {
@@ -131,7 +132,7 @@ final class BootGuard {
      * Returns true if autorun is permitted to proceed for this boot broadcast.
      * Enforces BOOT_COUNT deduplication, Epoch Lease (OTA/kernel/app guard), and max failures.
      */
-    static boolean checkAndMarkStart(Context ctx, Context deCtx, RunLogStore logStore) {
+    static boolean checkAndMarkStart(Context ctx, Context deCtx, String action, RunLogStore logStore) {
         SharedPreferences p = prefs(deCtx);
         int curBoot = currentBootCount(deCtx);
         String curEpoch = getCurrentEpoch();
@@ -139,7 +140,15 @@ final class BootGuard {
         GuardCore.Decision d = GuardCore.checkAndMarkStart(cur, curBoot, curEpoch);
 
         if ("duplicate_boot".equals(d.reason)) {
-            logStore.appendBootEvent("Skipping second broadcast in same boot_count=" + curBoot);
+            boolean isBootCompleted = Intent.ACTION_BOOT_COMPLETED.equals(action);
+            int lastRetriedBoot = p.getInt(KEY_RETRY_BOOT_COUNT, -2);
+            if (GuardCore.canRetryAfterEarlyFailure(cur, curBoot, isBootCompleted, lastRetriedBoot, curEpoch)) {
+                saveState(p, GuardCore.markRetryStart(cur, curBoot));
+                p.edit().putInt(KEY_RETRY_BOOT_COUNT, curBoot).commit();
+                logStore.appendBootEvent("Retrying once on BOOT_COMPLETED after early failure (boot=" + curBoot + ")");
+                return true;
+            }
+            logStore.appendBootEvent("Skipping second broadcast in same boot_count=" + curBoot + " (action=" + action + ")");
             return false;
         }
         if ("already_paused".equals(d.reason)) {
@@ -181,7 +190,7 @@ final class BootGuard {
         return d.allow;
     }
 
-    static void markResult(Context ctx, Context deCtx, int rc, RunLogStore logStore) {
+    static void markResult(Context ctx, Context deCtx, int rc, boolean isLockedBoot, RunLogStore logStore) {
         SharedPreferences p = prefs(deCtx);
         int curBoot = currentBootCount(deCtx);
         String curEpoch = getCurrentEpoch();
@@ -209,6 +218,14 @@ final class BootGuard {
                     ctx.getString(R.string.guard_notif_paused_text),
                     1001
             );
+        } else {
+            boolean willRetry = isLockedBoot && curBoot >= 0 && p.getInt(KEY_RETRY_BOOT_COUNT, -2) != curBoot;
+            postNotification(
+                    ctx,
+                    ctx.getString(R.string.guard_notif_failed_title, rc),
+                    ctx.getString(willRetry ? R.string.guard_notif_failed_retry_text : R.string.guard_notif_failed_text),
+                    1003
+            );
         }
     }
 
@@ -231,7 +248,9 @@ final class BootGuard {
     }
 
     static void reset(Context deCtx) {
-        saveState(prefs(deCtx), GuardCore.resetWithEpoch(getCurrentEpoch()));
+        SharedPreferences p = prefs(deCtx);
+        saveState(p, GuardCore.resetWithEpoch(getCurrentEpoch()));
+        p.edit().remove(KEY_RETRY_BOOT_COUNT).commit();
     }
 
     /** Prevents endless soft-reboot cycles within the same hardware boot count. */
@@ -259,14 +278,17 @@ final class BootGuard {
                     NotificationManager.IMPORTANCE_HIGH
             );
             nm.createNotificationChannel(ch);
-            Intent i = new Intent(ctx, MainActivity.class);
+            Intent i = new Intent(ctx, MainActivity.class)
+                    .putExtra(MainActivity.EXTRA_OPEN_TAB, "logs")
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(
-                    ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
             Notification n = new Notification.Builder(ctx, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_launcher_monochrome)
                     .setContentTitle(title)
                     .setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setContentIntent(pi)
                     .setAutoCancel(true)
                     .build();
