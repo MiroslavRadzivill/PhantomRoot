@@ -120,8 +120,8 @@ public class MainActivity extends Activity implements IReporter {
 
         bindViews();
         setupNav();
-        setupManagers();
         setupCompatibilityCard();
+        setupManagers();
         setupLogs();
         setupSettings();
 
@@ -566,7 +566,7 @@ public class MainActivity extends Activity implements IReporter {
             btnRun.setEnabled(false);
             btnRun.setText(R.string.btn_already_run);
         } else {
-            btnRun.setEnabled(mValidSuManagerPos >= 1 && mDeviceReport.isArm64);
+            btnRun.setEnabled(mValidSuManagerPos >= 1 && mDeviceReport != null && mDeviceReport.isArm64);
             btnRun.setText(R.string.btn_run);
         }
     }

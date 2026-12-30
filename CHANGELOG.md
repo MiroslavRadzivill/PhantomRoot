@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.7-phantom.7
+- **Fixed cold-launch crash without root (`NullPointerException`):** `MainActivity.onCreate()` previously called `setupManagers()` -> `updateRunButton()` before `setupCompatibilityCard()` initialized `mDeviceReport`. Whenever `/dev/df` did not exist (after a full reboot without active root), opening the app immediately crashed on `mDeviceReport.isArm64`. Swapped initialization order and added a defensive `mDeviceReport != null` guard.
+
+## 4.7-phantom.6
+- **Boot retry & failure alert:** notify on the first boot failure, allow one `BOOT_COMPLETED` retry after an early `LOCKED_BOOT_COMPLETED` non-zero exit in the same boot cycle, and harden `BootReceiver` exception handling (`Throwable`).
+
 ## 4.7-phantom.5
 - **`GuardCore` & `Epoch Lease`:** extracted pure-JVM boot-guard state machine with BFS verification tests, fixed pending/failure reset bug, and added Epoch Lease tracking.
 - **Atomic `RunLogStore` & ExitInfo export:** `fd.sync()`, atomic `.tmp -> rename` writes with 16 KiB hysteresis, and `ApplicationExitInfo` export.
