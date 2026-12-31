@@ -73,5 +73,5 @@
 ---
 
 <div align="center">
-<sub>If PhantomRoot helps you, consider supporting it with a star ⭐ — and star upstream <a href="https://github.com/diabl0w/DFRoot">diabl0w/DFRoot</a> too.<br/>Если проект полезен — поддержите его звездой ⭐ и оригинальный <a href="https://github.com/diabl0w/DFRoot">diabl0w/DFRoot</a>.</sub>
+<sub>If PhantomRoot helps you, consider supporting it with a star ⭐<br/>Если проект полезен — поддержите его звездой ⭐</sub>
 </div>
