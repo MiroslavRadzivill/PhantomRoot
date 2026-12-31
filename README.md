@@ -69,3 +69,9 @@
 
 ### Важно
 `applicationId` оставлен `df.root`, чтобы оригинал и форк не могли случайно включить двойной автозапуск одновременно. Перед первой установкой удалите оригинальный `DFRoot`.
+
+---
+
+<div align="center">
+<sub>If PhantomRoot helps you, consider supporting it with a star ⭐ — and star upstream <a href="https://github.com/diabl0w/DFRoot">diabl0w/DFRoot</a> too.<br/>Если проект полезен — поддержите его звездой ⭐ и оригинальный <a href="https://github.com/diabl0w/DFRoot">diabl0w/DFRoot</a>.</sub>
+</div>
