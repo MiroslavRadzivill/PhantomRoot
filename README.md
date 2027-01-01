@@ -10,6 +10,8 @@
 ![Arch](https://img.shields.io/badge/ABI-arm64--v8a-0984E3?style=flat-square)
 ![Upstream](https://img.shields.io/badge/Upstream-DFRoot%207a6513a-6C5CE7?style=flat-square)
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MiroslavRadzivill/PhantomRoot"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="44" alt="Get it on Obtainium" /></a>
+
 **English** · [Русский](#-русский)
 
 </div>
